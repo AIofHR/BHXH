@@ -865,6 +865,27 @@
     chain.catch(function(err){ console.error(err); alert("Có lỗi khi xóa dữ liệu: "+err.message); });
   });
 
+  // Nhận diện tên cột Excel linh hoạt: bỏ dấu tiếng Việt, không phân biệt hoa/thường,
+  // chịu được sai khác nhỏ (VD: "Họ Tên" / "Số sổ BHXH" / "Đang tam gia BHXH tại" đều nhận ra đúng).
+  function normalizeKey(k){
+    return String(k||"")
+      .toLowerCase()
+      .normalize("NFD").replace(/[\u0300-\u036f]/g, "") // bỏ dấu
+      .replace(/đ/g, "d")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function pickField(row, patterns){
+    for(var key in row){
+      if(!Object.prototype.hasOwnProperty.call(row, key)) continue;
+      var nk = normalizeKey(key);
+      for(var i=0;i<patterns.length;i++){
+        if(nk.indexOf(patterns[i]) !== -1) return row[key];
+      }
+    }
+    return "";
+  }
+
   // ================= IMPORT EXCEL (ghi hàng loạt lên Firestore) =================
   document.getElementById("fileImport").addEventListener("change", function(e){
     var file = e.target.files[0];
@@ -882,13 +903,13 @@
         var toWrite = [];
         var skipped = 0;
         rows.forEach(function(row){
-          var cccd = sanitizeCccd(row["CCCD"] || row["Số CCCD"] || row["cccd"] || "");
+          var cccd = sanitizeCccd(pickField(row, ["so cccd","cccd","can cuoc"]));
           if(!cccd){ skipped++; return; }
-          var hoten = String(row["Họ tên"] || row["Ho ten"] || row["hoten"] || "").trim();
-          var ngaysinh = normalizeExcelDate(row["Ngày sinh"] || row["ngaysinh"] || "");
-          var gioitinh = String(row["Giới tính"] || row["gioitinh"] || "Nam").trim();
-          var mabhxh = String(row["Mã số BHXH"] || row["Mã BHXH"] || row["mabhxh"] || "").trim();
-          var noithamgia = String(row["Nơi tham gia"] || row["Đang tham gia BHXH tại"] || row["noithamgia"] || "").trim();
+          var hoten = String(pickField(row, ["ho ten","ho va ten","hoten"])).trim();
+          var ngaysinh = normalizeExcelDate(pickField(row, ["ngay sinh","ngaysinh"]));
+          var gioitinh = String(pickField(row, ["gioi tinh","gioitinh"]) || "Nam").trim();
+          var mabhxh = String(pickField(row, ["ma so bhxh","ma bhxh","so so bhxh","so bhxh"])).trim();
+          var noithamgia = String(pickField(row, ["noi tham gia","tham gia bhxh","gia bhxh","dang tham gia"])).trim();
           toWrite.push({
             cccd: cccd, hoten: hoten, ngaysinh: ngaysinh, gioitinh: gioitinh,
             mabhxh: mabhxh, noithamgia: noithamgia,
