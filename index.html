@@ -1,0 +1,985 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1">
+<title>Tra cứu &amp; Quản lý thông tin tham gia BHXH</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.13.0/firebase-firestore-compat.js"></script>
+<style>
+  :root{
+    --navy:#0b3d63;
+    --navy-deep:#082a46;
+    --teal:#0e7c7b;
+    --gold:#c69214;
+    --paper:#f6f4ee;
+    --card:#ffffff;
+    --ink:#1c2b36;
+    --muted:#5b6b74;
+    --line:#dfe3e0;
+    --ok:#1a7a4c;
+    --ok-bg:#e6f4ec;
+    --warn:#a15c00;
+    --warn-bg:#fdf1de;
+    --err:#a3271f;
+    --err-bg:#fbe9e7;
+    --radius:10px;
+    font-size:16px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    font-family:"Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    background:var(--paper);
+    color:var(--ink);
+    line-height:1.5;
+    -webkit-font-smoothing:antialiased;
+  }
+  a{color:inherit;}
+
+  /* ---------- Header / Masthead ---------- */
+  .masthead{
+    background:linear-gradient(135deg,var(--navy-deep),var(--navy) 65%, var(--teal) 130%);
+    color:#fff;
+    padding:22px 18px 18px;
+    position:relative;
+    overflow:hidden;
+  }
+  .masthead::after{
+    content:"";
+    position:absolute; right:-40px; top:-40px;
+    width:180px;height:180px;border-radius:50%;
+    background:rgba(198,146,20,0.18);
+  }
+  .masthead-inner{
+    max-width:1000px;margin:0 auto;position:relative;z-index:1;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap;
+  }
+  .badge-shield{
+    width:46px;height:46px;flex:0 0 auto;border-radius:10px;
+    background:rgba(255,255,255,0.12);
+    display:flex;align-items:center;justify-content:center;
+    border:1px solid rgba(255,255,255,0.35);
+  }
+  .badge-shield svg{width:26px;height:26px;}
+  .masthead h1{
+    font-size:1.28rem; margin:0; font-weight:700; letter-spacing:.2px;
+  }
+  .masthead p{
+    margin:2px 0 0; font-size:.82rem; color:rgba(255,255,255,0.78);
+  }
+
+  .tabbar{
+    max-width:1000px;margin:14px auto 0; padding:0 18px;
+    display:flex; gap:8px; position:relative; z-index:1;
+  }
+  .tabbtn{
+    flex:1; text-align:center; padding:10px 8px; border-radius:8px 8px 0 0;
+    font-size:.9rem; font-weight:600; cursor:pointer; user-select:none;
+    background:rgba(255,255,255,0.10); color:rgba(255,255,255,0.85);
+    border:1px solid rgba(255,255,255,0.18); border-bottom:none;
+    transition:.15s;
+  }
+  .tabbtn.active{ background:var(--paper); color:var(--navy-deep); }
+
+  main{max-width:1000px;margin:0 auto; padding:18px; padding-bottom:60px;}
+  .panel{display:none;}
+  .panel.active{display:block;}
+
+  .card{
+    background:var(--card); border:1px solid var(--line); border-radius:var(--radius);
+    padding:18px; margin-bottom:16px; box-shadow:0 1px 2px rgba(11,61,99,0.04);
+  }
+  .card h2{
+    margin:0 0 4px; font-size:1.05rem; color:var(--navy-deep);
+    display:flex; align-items:center; gap:8px;
+  }
+  .eyebrow{
+    font-size:.68rem; letter-spacing:1.4px; text-transform:uppercase;
+    color:var(--teal); font-weight:700; margin:0 0 6px;
+  }
+  .subtext{ color:var(--muted); font-size:.85rem; margin:0 0 14px;}
+
+  label{ display:block; font-size:.82rem; font-weight:600; color:var(--navy-deep); margin-bottom:6px;}
+  input[type=text], input[type=password], input[type=date], select, textarea{
+    width:100%; padding:11px 12px; border:1px solid #c9d2d6; border-radius:8px;
+    font-size:.95rem; font-family:inherit; background:#fff; color:var(--ink);
+  }
+  input:focus, select:focus, textarea:focus{
+    outline:none; border-color:var(--teal); box-shadow:0 0 0 3px rgba(14,124,123,0.15);
+  }
+  textarea{resize:vertical; min-height:70px;}
+
+  .row{display:flex; gap:10px; flex-wrap:wrap;}
+  .row > *{flex:1; min-width:150px;}
+
+  .btn{
+    display:inline-flex; align-items:center; justify-content:center; gap:6px;
+    padding:11px 18px; border-radius:8px; border:none; cursor:pointer;
+    font-size:.9rem; font-weight:700; font-family:inherit;
+    transition:.15s; white-space:nowrap;
+  }
+  .btn:active{ transform:translateY(1px); }
+  .btn-primary{ background:var(--navy); color:#fff; }
+  .btn-primary:hover{ background:var(--navy-deep); }
+  .btn-teal{ background:var(--teal); color:#fff; }
+  .btn-teal:hover{ background:#0a5f5e; }
+  .btn-gold{ background:var(--gold); color:#3a2a00; }
+  .btn-outline{ background:#fff; color:var(--navy); border:1px solid var(--navy); }
+  .btn-danger{ background:#fff; color:var(--err); border:1px solid var(--err); }
+  .btn-danger:hover{ background:var(--err-bg); }
+  .btn-ghost{ background:transparent; color:var(--muted); border:1px solid var(--line); }
+  .btn-block{ width:100%; }
+  .btn-sm{ padding:6px 10px; font-size:.78rem; }
+  .btn[disabled]{ opacity:.5; cursor:not-allowed; }
+
+  .btnrow{display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;}
+
+  /* info result */
+  .info-grid{ display:grid; grid-template-columns:1fr 1fr; gap:10px 16px; margin:10px 0 16px;}
+  .info-item{ background:#f5f8f7; border:1px solid var(--line); border-radius:8px; padding:10px 12px;}
+  .info-item .k{ font-size:.7rem; text-transform:uppercase; letter-spacing:.6px; color:var(--muted); font-weight:700;}
+  .info-item .v{ font-size:.95rem; margin-top:2px; font-weight:600; color:var(--ink);}
+  @media (max-width:520px){ .info-grid{grid-template-columns:1fr;} }
+
+  .notice{ border-radius:8px; padding:13px 14px; font-size:.88rem; margin:10px 0;}
+  .notice-err{ background:var(--err-bg); color:var(--err); border:1px solid #f3c8c3;}
+  .notice-warn{ background:var(--warn-bg); color:var(--warn); border:1px solid #f0dcb2;}
+  .notice-ok{ background:var(--ok-bg); color:var(--ok); border:1px solid #bfe3cd;}
+  .notice strong{display:block; margin-bottom:2px;}
+
+  .step{ border-top:1px dashed var(--line); padding-top:14px; margin-top:14px;}
+  .step .qtext{ font-weight:600; font-size:.92rem; margin-bottom:10px; color:var(--navy-deep);}
+
+  .pill{ display:inline-block; padding:3px 10px; border-radius:999px; font-size:.72rem; font-weight:700;}
+  .pill-ok{ background:var(--ok-bg); color:var(--ok);}
+  .pill-warn{ background:var(--warn-bg); color:var(--warn);}
+  .pill-err{ background:var(--err-bg); color:var(--err);}
+
+  /* ---- login ---- */
+  .login-wrap{ max-width:360px; margin:30px auto;}
+  .login-icon{
+    width:52px;height:52px;border-radius:50%;background:var(--navy);
+    display:flex;align-items:center;justify-content:center;margin:0 auto 12px;color:#fff;
+  }
+
+  /* ---- admin dashboard ---- */
+  .statgrid{ display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-bottom:6px;}
+  .stat{ background:#fff; border:1px solid var(--line); border-radius:8px; padding:12px 10px; text-align:center;}
+  .stat .num{ font-size:1.4rem; font-weight:800; color:var(--navy-deep);}
+  .stat .lbl{ font-size:.7rem; color:var(--muted); text-transform:uppercase; letter-spacing:.4px; margin-top:2px;}
+  @media (max-width:600px){ .statgrid{grid-template-columns:repeat(2,1fr);} }
+
+  .toolbar{ display:flex; gap:8px; flex-wrap:wrap; align-items:center; justify-content:space-between; margin-bottom:12px;}
+  .filterbar{ display:flex; gap:6px; flex-wrap:wrap;}
+  .fbtn{ padding:6px 12px; border-radius:999px; border:1px solid var(--line); background:#fff; font-size:.78rem; font-weight:600; cursor:pointer; color:var(--muted);}
+  .fbtn.active{ background:var(--navy); color:#fff; border-color:var(--navy);}
+
+  .tablewrap{ overflow-x:auto; border:1px solid var(--line); border-radius:8px;}
+  table{ width:100%; border-collapse:collapse; font-size:.83rem; min-width:760px;}
+  thead th{ background:#eef2f1; color:var(--navy-deep); text-align:left; padding:9px 10px; font-size:.72rem; text-transform:uppercase; letter-spacing:.4px; border-bottom:1px solid var(--line); white-space:nowrap;}
+  tbody td{ padding:9px 10px; border-bottom:1px solid #eef0ee; vertical-align:top;}
+  tbody tr:hover{ background:#f9fbfa;}
+  .rowactions{ display:flex; gap:6px;}
+  .empty-row td{ text-align:center; color:var(--muted); padding:26px;}
+
+  .search-inline{ max-width:260px; }
+
+  /* modal */
+  .overlay{
+    position:fixed; inset:0; background:rgba(8,29,49,0.55); display:none;
+    align-items:flex-start; justify-content:center; padding:24px 14px; overflow-y:auto; z-index:50;
+  }
+  .overlay.show{ display:flex; }
+  .modal{
+    background:#fff; border-radius:12px; max-width:480px; width:100%;
+    padding:20px; margin-top:20px;
+  }
+  .modal h3{ margin:0 0 14px; color:var(--navy-deep); font-size:1.05rem;}
+  .modal-close{ float:right; cursor:pointer; color:var(--muted); font-size:1.2rem; line-height:1; background:none; border:none;}
+
+  .fieldset{ margin-bottom:12px; }
+
+  footer{ text-align:center; color:var(--muted); font-size:.75rem; padding:20px 10px 30px;}
+
+  .hidden{display:none !important;}
+  .imp-summary{font-size:.85rem; margin-top:10px;}
+  .imp-summary b{color:var(--navy-deep);}
+
+  .file-input-wrap{ position:relative; }
+  input[type=file]{
+    width:100%; padding:10px; border:1px dashed #b7c3c9; border-radius:8px; background:#f5f8f7; font-size:.85rem;
+  }
+
+  @media (max-width:600px){
+    .masthead h1{font-size:1.05rem;}
+    .tabbtn{font-size:.8rem; padding:9px 4px;}
+    .card{padding:14px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="badge-shield">
+      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 2l8 3.5v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6L12 2z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </div>
+    <div>
+      <h1>Cổng tra cứu &amp; quản lý thông tin tham gia BHXH</h1>
+      <p>Tra cứu nhanh &amp; xác thực dữ liệu dân cư quốc gia</p>
+    </div>
+  </div>
+  <div class="tabbar">
+    <div class="tabbtn active" data-tab="tracuu">Kiểm tra thông tin</div>
+    <div class="tabbtn" data-tab="quanly">Quản lý</div>
+  </div>
+</header>
+
+<main>
+
+  <!-- ================= PANEL 1: TRA CỨU ================= -->
+  <section id="panel-tracuu" class="panel active">
+
+    <div class="card">
+      <p class="eyebrow">Bước 1</p>
+      <h2>Tra cứu theo số CCCD</h2>
+      <p class="subtext">Nhập số căn cước công dân (CCCD) để xem thông tin tham gia BHXH đang lưu trong hệ thống.</p>
+      <div class="row">
+        <div>
+          <label for="cccdInput">Số CCCD</label>
+          <input type="text" id="cccdInput" placeholder="VD: 079123456789" inputmode="numeric" maxlength="12">
+        </div>
+      </div>
+      <div class="btnrow">
+        <button class="btn btn-primary" id="btnTraCuu">Tra cứu</button>
+        <button class="btn btn-ghost" id="btnLamLai" style="display:none;">Tra cứu số khác</button>
+      </div>
+      <div id="lookupLoading" class="subtext hidden" style="margin-top:8px;">Đang tra cứu...</div>
+      <div id="connErr" class="notice notice-err hidden">
+        <strong>Không kết nối được cơ sở dữ liệu</strong>
+        Vui lòng kiểm tra kết nối mạng và thử lại.
+      </div>
+
+      <div id="notfoundBox" class="notice notice-err hidden">
+        <strong>Không tìm thấy thông tin</strong>
+        Mã số CCCD này chưa có thông tin, đề nghị kiểm tra lại.
+      </div>
+    </div>
+
+    <!-- Kết quả -->
+    <div class="card hidden" id="resultCard">
+      <p class="eyebrow">Kết quả tra cứu</p>
+      <h2>Thông tin tham gia BHXH</h2>
+      <div class="info-grid" id="infoGrid"></div>
+
+      <!-- Bước xác thực -->
+      <div class="step" id="stepXacThuc">
+        <div class="qtext">Bạn đã xác thực dữ liệu quốc gia về dân cư (định danh mức 2 trên VNeID) chưa?</div>
+        <div class="btnrow">
+          <button class="btn btn-outline" id="btnChuaXacThuc">Chưa xác thực</button>
+          <button class="btn btn-teal" id="btnDaXacThuc">Đã xác thực rồi</button>
+        </div>
+      </div>
+
+      <!-- Nếu chưa xác thực -->
+      <div class="step hidden" id="boxChuaXacThuc">
+        <div class="notice notice-warn">
+          <strong>Đề nghị thực hiện xác thực trước</strong>
+          Bạn cần hoàn tất xác thực định danh điện tử mức 2 (VNeID) trước khi tiếp tục cập nhật, đối chiếu thông tin BHXH. Sau khi xác thực xong, vui lòng quay lại tra cứu để tiếp tục.
+        </div>
+        <button class="btn btn-ghost btn-sm" id="btnQuayLai1">← Quay lại câu hỏi trước</button>
+      </div>
+
+      <!-- Nếu đã xác thực -->
+      <div class="step hidden" id="stepDoiChieu">
+        <div class="qtext">Thông tin trên đã khớp với cơ sở dữ liệu quốc gia về dân cư của bạn chưa?</div>
+        <div class="btnrow">
+          <button class="btn btn-teal" id="btnDaKhop">Đã khớp</button>
+          <button class="btn btn-outline" id="btnChuaKhop">Chưa khớp</button>
+        </div>
+      </div>
+
+      <!-- Nếu chưa khớp -->
+      <div class="step hidden" id="boxChuaKhop">
+        <label for="noiDungChuaKhop">Nội dung chưa khớp là gì?</label>
+        <textarea id="noiDungChuaKhop" placeholder="Mô tả cụ thể thông tin chưa khớp, VD: sai ngày sinh, sai nơi tham gia BHXH..."></textarea>
+        <div class="btnrow">
+          <button class="btn btn-primary" id="btnGuiChuaKhop">Gửi</button>
+        </div>
+      </div>
+
+      <!-- Cảm ơn -->
+      <div class="notice notice-ok hidden" id="boxCamOn">
+        <strong>Cảm ơn bạn đã cập nhật</strong>
+        Thông tin phản hồi của bạn đã được ghi nhận vào hệ thống.
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ================= PANEL 2: QUẢN LÝ ================= -->
+  <section id="panel-quanly" class="panel">
+
+    <!-- Login -->
+    <div class="card login-wrap" id="loginCard">
+      <div class="login-icon">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><rect x="4" y="10" width="16" height="10" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>
+      </div>
+      <p class="eyebrow" style="text-align:center;">Khu vực nội bộ</p>
+      <h2 style="text-align:center;">Đăng nhập quản lý</h2>
+      <div class="fieldset">
+        <label for="loginId">Tài khoản</label>
+        <input type="text" id="loginId" placeholder="ID đăng nhập">
+      </div>
+      <div class="fieldset">
+        <label for="loginPass">Mật khẩu</label>
+        <input type="password" id="loginPass" placeholder="Mật khẩu">
+      </div>
+      <div id="loginErr" class="notice notice-err hidden">Sai tài khoản hoặc mật khẩu, vui lòng thử lại.</div>
+      <button class="btn btn-primary btn-block" id="btnLogin">Đăng nhập</button>
+    </div>
+
+    <!-- Admin dashboard -->
+    <div id="adminArea" class="hidden">
+
+      <div class="card">
+        <div class="toolbar">
+          <div>
+            <p class="eyebrow" style="margin-bottom:2px;">Bảng điều khiển</p>
+            <h2 style="margin:0;">Quản lý danh sách tham gia BHXH</h2>
+          </div>
+          <button class="btn btn-ghost btn-sm" id="btnLogout">Đăng xuất</button>
+        </div>
+
+        <div class="statgrid">
+          <div class="stat"><div class="num" id="statTong">0</div><div class="lbl">Tổng số</div></div>
+          <div class="stat"><div class="num" id="statOk">0</div><div class="lbl">Đã cập nhật</div></div>
+          <div class="stat"><div class="num" id="statChua">0</div><div class="lbl">Chưa cập nhật</div></div>
+          <div class="stat"><div class="num" id="statLoi">0</div><div class="lbl">Bị lỗi</div></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <p class="eyebrow">Dữ liệu</p>
+        <h2>Nhập / xuất danh sách</h2>
+        <p class="subtext">Import danh sách từ file Excel (.xlsx) với các cột: CCCD, Họ tên, Ngày sinh, Giới tính, Mã số BHXH, Nơi tham gia. Hoặc xuất toàn bộ dữ liệu hiện tại (kèm trạng thái cập nhật) để kiểm tra.</p>
+        <div class="row">
+          <div class="file-input-wrap">
+            <input type="file" id="fileImport" accept=".xlsx,.xls">
+          </div>
+        </div>
+        <div class="btnrow">
+          <button class="btn btn-teal" id="btnExport">⬇ Xuất Excel toàn bộ</button>
+          <button class="btn btn-gold" id="btnAddNew">+ Thêm người mới</button>
+          <button class="btn btn-danger" id="btnClearAll">Xóa toàn bộ dữ liệu</button>
+        </div>
+        <div id="importSummary" class="imp-summary hidden"></div>
+      </div>
+
+      <div class="card">
+        <div class="toolbar">
+          <div class="filterbar" id="filterBar">
+            <button class="fbtn active" data-filter="all">Tất cả</button>
+            <button class="fbtn" data-filter="da_cap_nhat">Đã cập nhật</button>
+            <button class="fbtn" data-filter="chua_cap_nhat">Chưa cập nhật</button>
+            <button class="fbtn" data-filter="loi">Bị lỗi</button>
+          </div>
+          <input type="text" class="search-inline" id="searchBox" placeholder="Tìm theo CCCD hoặc họ tên...">
+        </div>
+
+        <div class="tablewrap">
+          <table>
+            <thead>
+              <tr>
+                <th>CCCD</th><th>Họ tên</th><th>Ngày sinh</th><th>Giới tính</th>
+                <th>Mã BHXH</th><th>Nơi tham gia</th><th>Trạng thái</th><th>Ghi chú lỗi</th><th>Thao tác</th>
+              </tr>
+            </thead>
+            <tbody id="tbodyList"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Dữ liệu được lưu cục bộ trên trình duyệt của bạn (localStorage) — không gửi lên máy chủ ngoài.</footer>
+
+<!-- Modal thêm/sửa -->
+<div class="overlay" id="personOverlay">
+  <div class="modal">
+    <button class="modal-close" id="closePersonModal">×</button>
+    <h3 id="personModalTitle">Thêm người mới</h3>
+    <input type="hidden" id="editRecordId">
+    <div class="fieldset">
+      <label for="fCccd">Số CCCD</label>
+      <input type="text" id="fCccd" maxlength="12" inputmode="numeric">
+    </div>
+    <div class="row">
+      <div class="fieldset">
+        <label for="fHoten">Họ và tên</label>
+        <input type="text" id="fHoten">
+      </div>
+      <div class="fieldset">
+        <label for="fNgaysinh">Ngày sinh</label>
+        <input type="date" id="fNgaysinh">
+      </div>
+    </div>
+    <div class="row">
+      <div class="fieldset">
+        <label for="fGioitinh">Giới tính</label>
+        <select id="fGioitinh">
+          <option value="Nam">Nam</option>
+          <option value="Nữ">Nữ</option>
+          <option value="Khác">Khác</option>
+        </select>
+      </div>
+      <div class="fieldset">
+        <label for="fMabhxh">Mã số BHXH</label>
+        <input type="text" id="fMabhxh">
+      </div>
+    </div>
+    <div class="fieldset">
+      <label for="fNoithamgia">Đang tham gia BHXH tại</label>
+      <input type="text" id="fNoithamgia" placeholder="VD: Công ty TNHH ABC, quận 1, TP.HCM">
+    </div>
+    <div class="fieldset">
+      <label for="fTrangthai">Trạng thái cập nhật</label>
+      <select id="fTrangthai">
+        <option value="chua_cap_nhat">Chưa cập nhật</option>
+        <option value="da_cap_nhat">Đã cập nhật</option>
+        <option value="loi">Bị lỗi</option>
+      </select>
+    </div>
+    <div class="fieldset" id="fGhichuWrap">
+      <label for="fGhichu">Ghi chú lỗi (nếu có)</label>
+      <textarea id="fGhichu" placeholder="Nội dung chưa khớp / lỗi..."></textarea>
+    </div>
+    <div class="btnrow">
+      <button class="btn btn-primary btn-block" id="btnSavePerson">Lưu thông tin</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+
+  // ================= FIREBASE INIT =================
+  var firebaseConfig = {
+    apiKey: "AIzaSyDgQFl6gj2jCkzyweedhpEqad9Acd95ISc",
+    authDomain: "thong-tin-bhxh.firebaseapp.com",
+    projectId: "thong-tin-bhxh",
+    storageBucket: "thong-tin-bhxh.firebasestorage.app",
+    messagingSenderId: "501712109229",
+    appId: "1:501712109229:web:d79f6a2dda92ff9bbdd024"
+  };
+  firebase.initializeApp(firebaseConfig);
+  var db = firebase.firestore();
+  var COLLECTION = "bhxh_participants"; // mỗi document dùng CCCD làm ID
+
+  var SESSION_KEY = "bhxh_admin_session";
+  var ADMIN_ID = "PNS";
+  var ADMIN_PASS = "2026";
+
+  var DATA = []; // cache cục bộ, đồng bộ real-time từ Firestore (chỉ dùng cho phần Quản lý)
+  var unsubscribeListener = null;
+
+  function sanitizeCccd(v){ return String(v||"").trim().replace(/[^0-9A-Za-z]/g, ""); }
+
+  function statusLabel(s){
+    if(s==="da_cap_nhat") return {text:"Đã cập nhật", cls:"pill-ok"};
+    if(s==="loi") return {text:"Bị lỗi", cls:"pill-err"};
+    return {text:"Chưa cập nhật", cls:"pill-warn"};
+  }
+  function fmtDate(d){
+    if(!d) return "—";
+    var parts = d.split("-");
+    if(parts.length===3) return parts[2]+"/"+parts[1]+"/"+parts[0];
+    return d;
+  }
+  function escapeHtml(str){
+    if(str===undefined||str===null) return "";
+    return String(str).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+
+  // ================= TAB SWITCH =================
+  var tabBtns = document.querySelectorAll(".tabbtn");
+  tabBtns.forEach(function(btn){
+    btn.addEventListener("click", function(){
+      tabBtns.forEach(function(b){ b.classList.remove("active"); });
+      btn.classList.add("active");
+      document.querySelectorAll(".panel").forEach(function(p){ p.classList.remove("active"); });
+      document.getElementById("panel-"+btn.dataset.tab).classList.add("active");
+    });
+  });
+
+  // ================= PHẦN TRA CỨU (đọc/ghi trực tiếp Firestore) =================
+  var cccdInput = document.getElementById("cccdInput");
+  var resultCard = document.getElementById("resultCard");
+  var notfoundBox = document.getElementById("notfoundBox");
+  var connErr = document.getElementById("connErr");
+  var lookupLoading = document.getElementById("lookupLoading");
+  var infoGrid = document.getElementById("infoGrid");
+  var btnLamLai = document.getElementById("btnLamLai");
+  var btnTraCuu = document.getElementById("btnTraCuu");
+  var currentRecord = null;
+
+  function resetFlow(){
+    document.getElementById("stepXacThuc").classList.remove("hidden");
+    document.getElementById("boxChuaXacThuc").classList.add("hidden");
+    document.getElementById("stepDoiChieu").classList.add("hidden");
+    document.getElementById("boxChuaKhop").classList.add("hidden");
+    document.getElementById("boxCamOn").classList.add("hidden");
+    document.getElementById("noiDungChuaKhop").value = "";
+  }
+
+  function renderInfo(rec){
+    var pill = statusLabel(rec.status);
+    infoGrid.innerHTML =
+      infoItem("Họ và tên", rec.hoten) +
+      infoItem("Ngày sinh", fmtDate(rec.ngaysinh)) +
+      infoItem("Giới tính", rec.gioitinh) +
+      infoItem("Mã số BHXH", rec.mabhxh) +
+      infoItem("Đang tham gia BHXH tại", rec.noithamgia) +
+      infoItem("Trạng thái cập nhật", '<span class="pill '+pill.cls+'">'+pill.text+'</span>', true);
+  }
+  function infoItem(k,v,isHtml){
+    return '<div class="info-item"><div class="k">'+k+'</div><div class="v">'+(isHtml?v:escapeHtml(v))+'</div></div>';
+  }
+
+  btnTraCuu.addEventListener("click", doTraCuu);
+  cccdInput.addEventListener("keydown", function(e){ if(e.key==="Enter") doTraCuu(); });
+
+  function doTraCuu(){
+    var id = sanitizeCccd(cccdInput.value);
+    notfoundBox.classList.add("hidden");
+    connErr.classList.add("hidden");
+    resultCard.classList.add("hidden");
+    if(!id) return;
+
+    lookupLoading.classList.remove("hidden");
+    btnTraCuu.disabled = true;
+
+    db.collection(COLLECTION).doc(id).get().then(function(snap){
+      lookupLoading.classList.add("hidden");
+      btnTraCuu.disabled = false;
+      if(!snap.exists){
+        notfoundBox.classList.remove("hidden");
+        currentRecord = null;
+        return;
+      }
+      currentRecord = Object.assign({id: snap.id}, snap.data());
+      renderInfo(currentRecord);
+      resetFlow();
+      resultCard.classList.remove("hidden");
+      btnLamLai.style.display = "inline-flex";
+      resultCard.scrollIntoView({behavior:"smooth", block:"start"});
+    }).catch(function(err){
+      console.error(err);
+      lookupLoading.classList.add("hidden");
+      btnTraCuu.disabled = false;
+      connErr.classList.remove("hidden");
+    });
+  }
+
+  btnLamLai.addEventListener("click", function(){
+    cccdInput.value = "";
+    resultCard.classList.add("hidden");
+    notfoundBox.classList.add("hidden");
+    btnLamLai.style.display = "none";
+    cccdInput.focus();
+  });
+
+  // Bước xác thực định danh mức 2
+  document.getElementById("btnChuaXacThuc").addEventListener("click", function(){
+    document.getElementById("stepXacThuc").classList.add("hidden");
+    document.getElementById("boxChuaXacThuc").classList.remove("hidden");
+  });
+  document.getElementById("btnQuayLai1").addEventListener("click", function(){
+    document.getElementById("boxChuaXacThuc").classList.add("hidden");
+    document.getElementById("stepXacThuc").classList.remove("hidden");
+  });
+  document.getElementById("btnDaXacThuc").addEventListener("click", function(){
+    document.getElementById("stepXacThuc").classList.add("hidden");
+    document.getElementById("stepDoiChieu").classList.remove("hidden");
+  });
+
+  // Đối chiếu thông tin -> ghi thẳng lên Firestore
+  document.getElementById("btnDaKhop").addEventListener("click", function(){
+    if(!currentRecord) return;
+    var btn = this;
+    btn.disabled = true;
+    db.collection(COLLECTION).doc(currentRecord.id).set({status:"da_cap_nhat", ghichu:""}, {merge:true})
+      .then(function(){
+        currentRecord.status = "da_cap_nhat";
+        currentRecord.ghichu = "";
+        document.getElementById("stepDoiChieu").classList.add("hidden");
+        document.getElementById("boxCamOn").classList.remove("hidden");
+        renderInfo(currentRecord);
+      })
+      .catch(function(err){ console.error(err); alert("Không ghi được dữ liệu, vui lòng thử lại. Lỗi: "+err.message); })
+      .finally(function(){ btn.disabled = false; });
+  });
+  document.getElementById("btnChuaKhop").addEventListener("click", function(){
+    document.getElementById("stepDoiChieu").classList.add("hidden");
+    document.getElementById("boxChuaKhop").classList.remove("hidden");
+  });
+  document.getElementById("btnGuiChuaKhop").addEventListener("click", function(){
+    if(!currentRecord) return;
+    var noidung = document.getElementById("noiDungChuaKhop").value.trim();
+    if(!noidung){ document.getElementById("noiDungChuaKhop").focus(); return; }
+    var btn = this;
+    btn.disabled = true;
+    db.collection(COLLECTION).doc(currentRecord.id).set({status:"loi", ghichu:noidung}, {merge:true})
+      .then(function(){
+        currentRecord.status = "loi";
+        currentRecord.ghichu = noidung;
+        document.getElementById("boxChuaKhop").classList.add("hidden");
+        document.getElementById("boxCamOn").classList.remove("hidden");
+        renderInfo(currentRecord);
+      })
+      .catch(function(err){ console.error(err); alert("Không ghi được dữ liệu, vui lòng thử lại. Lỗi: "+err.message); })
+      .finally(function(){ btn.disabled = false; });
+  });
+
+  // ================= PHẦN QUẢN LÝ: LOGIN =================
+  var loginCard = document.getElementById("loginCard");
+  var adminArea = document.getElementById("adminArea");
+  var loginErr = document.getElementById("loginErr");
+
+  function checkSession(){
+    if(sessionStorage.getItem(SESSION_KEY) === "1"){
+      loginCard.classList.add("hidden");
+      adminArea.classList.remove("hidden");
+      startListener();
+    } else {
+      loginCard.classList.remove("hidden");
+      adminArea.classList.add("hidden");
+      stopListener();
+    }
+  }
+
+  document.getElementById("btnLogin").addEventListener("click", function(){
+    var id = document.getElementById("loginId").value.trim();
+    var pw = document.getElementById("loginPass").value;
+    if(id === ADMIN_ID && pw === ADMIN_PASS){
+      sessionStorage.setItem(SESSION_KEY, "1");
+      loginErr.classList.add("hidden");
+      checkSession();
+    } else {
+      loginErr.classList.remove("hidden");
+    }
+  });
+  document.getElementById("loginPass").addEventListener("keydown", function(e){
+    if(e.key==="Enter") document.getElementById("btnLogin").click();
+  });
+  document.getElementById("btnLogout").addEventListener("click", function(){
+    sessionStorage.removeItem(SESSION_KEY);
+    document.getElementById("loginId").value = "";
+    document.getElementById("loginPass").value = "";
+    checkSession();
+  });
+
+  checkSession();
+
+  // ================= REAL-TIME LISTENER (đồng bộ cho nhiều người quản lý) =================
+  function startListener(){
+    if(unsubscribeListener) return;
+    unsubscribeListener = db.collection(COLLECTION).orderBy("hoten").onSnapshot(function(snapshot){
+      DATA = snapshot.docs.map(function(d){ return Object.assign({id: d.id}, d.data()); });
+      renderStats();
+      renderTable();
+    }, function(err){
+      console.error(err);
+      var tbody = document.getElementById("tbodyList");
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Không tải được dữ liệu từ máy chủ. Kiểm tra kết nối mạng hoặc quyền truy cập Firestore.</td></tr>';
+    });
+  }
+  function stopListener(){
+    if(unsubscribeListener){ unsubscribeListener(); unsubscribeListener = null; }
+  }
+
+  // ================= STATS + TABLE =================
+  function renderStats(){
+    var tong = DATA.length;
+    var ok = DATA.filter(function(r){return r.status==="da_cap_nhat";}).length;
+    var chua = DATA.filter(function(r){return r.status==="chua_cap_nhat";}).length;
+    var loi = DATA.filter(function(r){return r.status==="loi";}).length;
+    document.getElementById("statTong").textContent = tong;
+    document.getElementById("statOk").textContent = ok;
+    document.getElementById("statChua").textContent = chua;
+    document.getElementById("statLoi").textContent = loi;
+  }
+
+  var currentFilter = "all";
+  var currentSearch = "";
+
+  function renderTable(){
+    var tbody = document.getElementById("tbodyList");
+    var list = DATA.filter(function(r){
+      if(currentFilter !== "all" && r.status !== currentFilter) return false;
+      if(currentSearch){
+        var s = currentSearch.toLowerCase();
+        if((r.cccd||"").toLowerCase().indexOf(s)===-1 && (r.hoten||"").toLowerCase().indexOf(s)===-1) return false;
+      }
+      return true;
+    });
+    if(list.length===0){
+      tbody.innerHTML = '<tr class="empty-row"><td colspan="9">Không có dữ liệu phù hợp.</td></tr>';
+      return;
+    }
+    tbody.innerHTML = list.map(function(r){
+      var pill = statusLabel(r.status);
+      return '<tr>'+
+        '<td>'+escapeHtml(r.cccd)+'</td>'+
+        '<td>'+escapeHtml(r.hoten)+'</td>'+
+        '<td>'+fmtDate(r.ngaysinh)+'</td>'+
+        '<td>'+escapeHtml(r.gioitinh)+'</td>'+
+        '<td>'+escapeHtml(r.mabhxh)+'</td>'+
+        '<td>'+escapeHtml(r.noithamgia)+'</td>'+
+        '<td><span class="pill '+pill.cls+'">'+pill.text+'</span></td>'+
+        '<td>'+(r.ghichu? escapeHtml(r.ghichu) : '—')+'</td>'+
+        '<td><div class="rowactions">'+
+          '<button class="btn btn-outline btn-sm" onclick="BHXH_edit(\''+r.id+'\')">Sửa</button>'+
+          '<button class="btn btn-danger btn-sm" onclick="BHXH_delete(\''+r.id+'\')">Xóa</button>'+
+        '</div></td>'+
+      '</tr>';
+    }).join("");
+  }
+
+  document.getElementById("filterBar").addEventListener("click", function(e){
+    var b = e.target.closest(".fbtn");
+    if(!b) return;
+    document.querySelectorAll(".fbtn").forEach(function(x){x.classList.remove("active");});
+    b.classList.add("active");
+    currentFilter = b.dataset.filter;
+    renderTable();
+  });
+  document.getElementById("searchBox").addEventListener("input", function(e){
+    currentSearch = e.target.value.trim();
+    renderTable();
+  });
+
+  // ================= THÊM / SỬA / XÓA =================
+  var overlay = document.getElementById("personOverlay");
+  var fCccd = document.getElementById("fCccd");
+
+  function openModal(rec){
+    document.getElementById("personModalTitle").textContent = rec ? "Sửa thông tin" : "Thêm người mới";
+    document.getElementById("editRecordId").value = rec ? rec.id : "";
+    fCccd.value = rec ? rec.cccd : "";
+    fCccd.readOnly = !!rec; // CCCD là ID tài liệu nên không cho sửa khi edit
+    document.getElementById("fHoten").value = rec ? rec.hoten : "";
+    document.getElementById("fNgaysinh").value = rec ? rec.ngaysinh : "";
+    document.getElementById("fGioitinh").value = rec ? rec.gioitinh : "Nam";
+    document.getElementById("fMabhxh").value = rec ? rec.mabhxh : "";
+    document.getElementById("fNoithamgia").value = rec ? rec.noithamgia : "";
+    document.getElementById("fTrangthai").value = rec ? rec.status : "chua_cap_nhat";
+    document.getElementById("fGhichu").value = rec ? (rec.ghichu||"") : "";
+    overlay.classList.add("show");
+  }
+  function closeModal(){ overlay.classList.remove("show"); }
+
+  document.getElementById("btnAddNew").addEventListener("click", function(){ openModal(null); });
+  document.getElementById("closePersonModal").addEventListener("click", closeModal);
+  overlay.addEventListener("click", function(e){ if(e.target === overlay) closeModal(); });
+
+  document.getElementById("btnSavePerson").addEventListener("click", function(){
+    var editingId = document.getElementById("editRecordId").value;
+    var cccd = sanitizeCccd(fCccd.value);
+    var hoten = document.getElementById("fHoten").value.trim();
+    if(!cccd || !hoten){
+      alert("Vui lòng nhập đầy đủ Số CCCD và Họ tên.");
+      return;
+    }
+    var payload = {
+      cccd: cccd,
+      hoten: hoten,
+      ngaysinh: document.getElementById("fNgaysinh").value,
+      gioitinh: document.getElementById("fGioitinh").value,
+      mabhxh: document.getElementById("fMabhxh").value.trim(),
+      noithamgia: document.getElementById("fNoithamgia").value.trim(),
+      status: document.getElementById("fTrangthai").value,
+      ghichu: document.getElementById("fGhichu").value.trim()
+    };
+    var btn = this;
+    btn.disabled = true;
+
+    var savePromise;
+    if(editingId){
+      savePromise = db.collection(COLLECTION).doc(editingId).set(payload, {merge:false});
+    } else {
+      savePromise = db.collection(COLLECTION).doc(cccd).get().then(function(existing){
+        if(existing.exists){ throw new Error("DUPLICATE"); }
+        return db.collection(COLLECTION).doc(cccd).set(payload);
+      });
+    }
+
+    savePromise.then(function(){
+      closeModal();
+    }).catch(function(err){
+      if(err && err.message === "DUPLICATE"){
+        alert("Số CCCD này đã tồn tại trong danh sách.");
+      } else {
+        console.error(err);
+        alert("Không lưu được dữ liệu. Lỗi: "+(err && err.message ? err.message : err));
+      }
+    }).finally(function(){
+      btn.disabled = false;
+    });
+  });
+
+  window.BHXH_edit = function(id){
+    var rec = DATA.find(function(r){return r.id===id;});
+    if(rec) openModal(rec);
+  };
+  window.BHXH_delete = function(id){
+    var rec = DATA.find(function(r){return r.id===id;});
+    if(!rec) return;
+    if(!confirm("Xóa thông tin của \""+rec.hoten+"\" ("+rec.cccd+")? Hành động này không thể hoàn tác.")) return;
+    db.collection(COLLECTION).doc(id).delete().catch(function(err){
+      console.error(err);
+      alert("Không xóa được. Lỗi: "+err.message);
+    });
+  };
+
+  document.getElementById("btnClearAll").addEventListener("click", function(){
+    if(!confirm("Xóa TOÀN BỘ dữ liệu hiện có trên máy chủ? Hành động này không thể hoàn tác.")) return;
+    if(DATA.length===0) return;
+    var chunks = [];
+    for(var i=0;i<DATA.length;i+=450){ chunks.push(DATA.slice(i,i+450)); }
+    var chain = Promise.resolve();
+    chunks.forEach(function(chunk){
+      chain = chain.then(function(){
+        var batch = db.batch();
+        chunk.forEach(function(r){ batch.delete(db.collection(COLLECTION).doc(r.id)); });
+        return batch.commit();
+      });
+    });
+    chain.catch(function(err){ console.error(err); alert("Có lỗi khi xóa dữ liệu: "+err.message); });
+  });
+
+  // ================= IMPORT EXCEL (ghi hàng loạt lên Firestore) =================
+  document.getElementById("fileImport").addEventListener("change", function(e){
+    var file = e.target.files[0];
+    if(!file) return;
+    var reader = new FileReader();
+    reader.onload = function(evt){
+      try{
+        var wb = XLSX.read(evt.target.result, {type:"array"});
+        var sheet = wb.Sheets[wb.SheetNames[0]];
+        var rows = XLSX.utils.sheet_to_json(sheet, {defval:""});
+
+        var existingIds = {};
+        DATA.forEach(function(r){ existingIds[r.id] = true; });
+
+        var toWrite = [];
+        var skipped = 0;
+        rows.forEach(function(row){
+          var cccd = sanitizeCccd(row["CCCD"] || row["Số CCCD"] || row["cccd"] || "");
+          if(!cccd){ skipped++; return; }
+          var hoten = String(row["Họ tên"] || row["Ho ten"] || row["hoten"] || "").trim();
+          var ngaysinh = normalizeExcelDate(row["Ngày sinh"] || row["ngaysinh"] || "");
+          var gioitinh = String(row["Giới tính"] || row["gioitinh"] || "Nam").trim();
+          var mabhxh = String(row["Mã số BHXH"] || row["Mã BHXH"] || row["mabhxh"] || "").trim();
+          var noithamgia = String(row["Nơi tham gia"] || row["Đang tham gia BHXH tại"] || row["noithamgia"] || "").trim();
+          toWrite.push({
+            cccd: cccd, hoten: hoten, ngaysinh: ngaysinh, gioitinh: gioitinh,
+            mabhxh: mabhxh, noithamgia: noithamgia,
+            isNew: !existingIds[cccd]
+          });
+        });
+
+        if(toWrite.length===0){
+          alert("Không tìm thấy dòng dữ liệu hợp lệ nào (thiếu cột CCCD).");
+          e.target.value = "";
+          return;
+        }
+
+        var chunks = [];
+        for(var i=0;i<toWrite.length;i+=450){ chunks.push(toWrite.slice(i,i+450)); }
+        var added = 0, updated = 0;
+        var chain = Promise.resolve();
+        chunks.forEach(function(chunk){
+          chain = chain.then(function(){
+            var batch = db.batch();
+            chunk.forEach(function(item){
+              var ref = db.collection(COLLECTION).doc(item.cccd);
+              var data = {
+                cccd: item.cccd, hoten: item.hoten, ngaysinh: item.ngaysinh,
+                gioitinh: item.gioitinh, mabhxh: item.mabhxh, noithamgia: item.noithamgia
+              };
+              if(item.isNew){ data.status = "chua_cap_nhat"; data.ghichu = ""; added++; }
+              else { updated++; }
+              batch.set(ref, data, {merge:true});
+            });
+            return batch.commit();
+          });
+        });
+
+        chain.then(function(){
+          var summary = document.getElementById("importSummary");
+          summary.classList.remove("hidden");
+          summary.innerHTML = "Nhập xong: <b>"+added+"</b> người mới, <b>"+updated+"</b> người được cập nhật, <b>"+skipped+"</b> dòng bị bỏ qua (thiếu CCCD).";
+        }).catch(function(err){
+          console.error(err);
+          alert("Có lỗi khi ghi dữ liệu lên máy chủ: "+err.message);
+        });
+      }catch(err){
+        console.error(err);
+        alert("Không đọc được file Excel. Vui lòng kiểm tra định dạng file và thử lại.");
+      }
+      e.target.value = "";
+    };
+    reader.readAsArrayBuffer(file);
+  });
+
+  function normalizeExcelDate(v){
+    if(!v && v!==0) return "";
+    if(typeof v === "number"){
+      var d = XLSX.SSF.parse_date_code(v);
+      if(d){ return d.y+"-"+String(d.m).padStart(2,"0")+"-"+String(d.d).padStart(2,"0"); }
+    }
+    var s = String(v).trim();
+    var m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+    if(m){ return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0"); }
+    m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);
+    if(m){ return m[1]+"-"+m[2].padStart(2,"0")+"-"+m[3].padStart(2,"0"); }
+    return s;
+  }
+
+  // ================= EXPORT EXCEL (xuất từ cache đã đồng bộ) =================
+  document.getElementById("btnExport").addEventListener("click", function(){
+    if(DATA.length===0){ alert("Chưa có dữ liệu để xuất."); return; }
+    var rows = DATA.map(function(r){
+      var pill = statusLabel(r.status);
+      return {
+        "CCCD": r.cccd,
+        "Họ tên": r.hoten,
+        "Ngày sinh": fmtDate(r.ngaysinh),
+        "Giới tính": r.gioitinh,
+        "Mã số BHXH": r.mabhxh,
+        "Nơi tham gia BHXH": r.noithamgia,
+        "Trạng thái": pill.text,
+        "Ghi chú lỗi": r.ghichu || ""
+      };
+    });
+    var ws = XLSX.utils.json_to_sheet(rows);
+    ws["!cols"] = [{wch:16},{wch:22},{wch:12},{wch:10},{wch:14},{wch:34},{wch:16},{wch:34}];
+    var wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, "Danh sach BHXH");
+    var today = new Date();
+    var fname = "danh-sach-bhxh-"+today.getFullYear()+String(today.getMonth()+1).padStart(2,"0")+String(today.getDate()).padStart(2,"0")+".xlsx";
+    XLSX.writeFile(wb, fname);
+  });
+
+})();
+</script>
+</body>
+</html>
