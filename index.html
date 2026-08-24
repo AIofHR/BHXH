@@ -61,8 +61,10 @@
     background:rgba(255,255,255,0.12);
     display:flex;align-items:center;justify-content:center;
     border:1px solid rgba(255,255,255,0.35);
+    overflow:hidden;
   }
   .badge-shield svg{width:26px;height:26px;}
+  .badge-shield img{width:100%;height:100%;object-fit:cover;border-radius:9px;}
   .masthead h1{
     font-size:1.28rem; margin:0; font-weight:700; letter-spacing:.2px;
   }
@@ -223,12 +225,13 @@
 
 <header class="masthead">
   <div class="masthead-inner">
-    <div class="badge-shield">
-      <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 2l8 3.5v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6L12 2z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    <div class="badge-shield" id="badgeShield">
+      <svg id="defaultShieldIcon" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8"><path d="M12 2l8 3.5v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6L12 2z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <img id="logoImg" class="hidden" alt="Logo" />
     </div>
     <div>
-      <h1>Cổng tra cứu &amp; quản lý thông tin tham gia BHXH</h1>
-      <p>Tra cứu nhanh &amp; xác thực dữ liệu dân cư quốc gia</p>
+      <h1 id="siteTitle">Cổng tra cứu &amp; quản lý thông tin tham gia BHXH</h1>
+      <p id="siteSubtitle">Tra cứu nhanh &amp; xác thực dữ liệu dân cư quốc gia</p>
     </div>
   </div>
   <div class="tabbar">
@@ -352,7 +355,44 @@
           </div>
           <button class="btn btn-ghost btn-sm" id="btnLogout">Đăng xuất</button>
         </div>
+      </div>
 
+      <div class="card">
+        <p class="eyebrow">Giao diện</p>
+        <h2>Cài đặt tiêu đề &amp; logo</h2>
+        <p class="subtext">Thay đổi tiêu đề, mô tả nhỏ và logo hiển thị ở đầu trang. Thay đổi sẽ áp dụng ngay cho mọi người truy cập.</p>
+        <div class="fieldset">
+          <label for="settingTitle">Tiêu đề</label>
+          <input type="text" id="settingTitle" placeholder="Cổng tra cứu & quản lý thông tin tham gia BHXH">
+        </div>
+        <div class="fieldset">
+          <label for="settingSubtitle">Mô tả nhỏ (dưới tiêu đề)</label>
+          <input type="text" id="settingSubtitle" placeholder="Tra cứu nhanh & xác thực dữ liệu dân cư quốc gia">
+        </div>
+        <div class="row" style="align-items:flex-end;">
+          <div class="fieldset" style="flex:2;">
+            <label for="settingLogoFile">Logo (ảnh vuông, nên dưới 1MB)</label>
+            <div class="file-input-wrap">
+              <input type="file" id="settingLogoFile" accept="image/*">
+            </div>
+          </div>
+          <div class="fieldset" style="flex:0 0 auto;">
+            <label>Xem trước</label>
+            <div style="width:46px;height:46px;border-radius:10px;background:var(--navy);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid var(--line);">
+              <img id="settingLogoPreview" class="hidden" style="width:100%;height:100%;object-fit:cover;" alt="preview">
+              <svg id="settingLogoPreviewDefault" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" width="24" height="24"><path d="M12 2l8 3.5v6c0 5-3.4 8.7-8 10.5-4.6-1.8-8-5.5-8-10.5v-6L12 2z"/><path d="M9 12l2 2 4-4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </div>
+          </div>
+        </div>
+        <div id="settingErr" class="notice notice-err hidden">Ảnh quá lớn hoặc không đọc được, vui lòng chọn ảnh khác.</div>
+        <div id="settingOk" class="notice notice-ok hidden">Đã lưu cài đặt giao diện.</div>
+        <div class="btnrow">
+          <button class="btn btn-primary" id="btnSaveSettings">Lưu thay đổi</button>
+          <button class="btn btn-ghost" id="btnResetLogo">Bỏ logo (dùng biểu tượng mặc định)</button>
+        </div>
+      </div>
+
+      <div class="card">
         <div class="statgrid">
           <div class="stat"><div class="num" id="statTong">0</div><div class="lbl">Tổng số</div></div>
           <div class="stat"><div class="num" id="statOk">0</div><div class="lbl">Đã cập nhật</div></div>
@@ -480,6 +520,10 @@
   firebase.initializeApp(firebaseConfig);
   var db = firebase.firestore();
   var COLLECTION = "bhxh_participants"; // mỗi document dùng CCCD làm ID
+  var SETTINGS_COLLECTION = "app_settings";
+  var SETTINGS_DOC = "site";
+  var DEFAULT_TITLE = "Cổng tra cứu &amp; quản lý thông tin tham gia BHXH";
+  var DEFAULT_SUBTITLE = "Tra cứu nhanh &amp; xác thực dữ liệu dân cư quốc gia";
 
   var SESSION_KEY = "bhxh_admin_session";
   var ADMIN_ID = "PNS";
@@ -518,6 +562,137 @@
       document.getElementById("panel-"+btn.dataset.tab).classList.add("active");
     });
   });
+
+  // ================= CÀI ĐẶT TIÊU ĐỀ & LOGO (hiển thị công khai, đồng bộ real-time) =================
+  var siteTitleEl = document.getElementById("siteTitle");
+  var siteSubtitleEl = document.getElementById("siteSubtitle");
+  var logoImgEl = document.getElementById("logoImg");
+  var defaultShieldIcon = document.getElementById("defaultShieldIcon");
+
+  function applySiteSettings(data){
+    data = data || {};
+    siteTitleEl.textContent = data.title ? data.title : "Cổng tra cứu & quản lý thông tin tham gia BHXH";
+    siteSubtitleEl.textContent = data.subtitle ? data.subtitle : "Tra cứu nhanh & xác thực dữ liệu dân cư quốc gia";
+    if(data.logo){
+      logoImgEl.src = data.logo;
+      logoImgEl.classList.remove("hidden");
+      defaultShieldIcon.classList.add("hidden");
+    } else {
+      logoImgEl.classList.add("hidden");
+      logoImgEl.removeAttribute("src");
+      defaultShieldIcon.classList.remove("hidden");
+    }
+  }
+
+  db.collection(SETTINGS_COLLECTION).doc(SETTINGS_DOC).onSnapshot(function(snap){
+    applySiteSettings(snap.exists ? snap.data() : null);
+    // đồng bộ giá trị vào form cài đặt (nếu admin đang mở trang)
+    if(snap.exists){
+      var d = snap.data();
+      var tEl = document.getElementById("settingTitle");
+      var sEl = document.getElementById("settingSubtitle");
+      if(tEl && document.activeElement !== tEl) tEl.value = d.title || "";
+      if(sEl && document.activeElement !== sEl) sEl.value = d.subtitle || "";
+      var prev = document.getElementById("settingLogoPreview");
+      var prevDefault = document.getElementById("settingLogoPreviewDefault");
+      if(prev){
+        if(d.logo){ prev.src = d.logo; prev.classList.remove("hidden"); prevDefault.classList.add("hidden"); }
+        else { prev.classList.add("hidden"); prevDefault.classList.remove("hidden"); }
+      }
+    }
+  }, function(err){ console.error("settings listener error", err); });
+
+  // resize + nén ảnh logo về dạng vuông nhỏ trước khi lưu (tránh vượt giới hạn Firestore ~1MB/doc)
+  function fileToResizedDataUrl(file, maxSize, callback){
+    var reader = new FileReader();
+    reader.onload = function(evt){
+      var img = new Image();
+      img.onload = function(){
+        var size = Math.min(img.width, img.height);
+        var sx = (img.width - size)/2, sy = (img.height - size)/2;
+        var canvas = document.createElement("canvas");
+        canvas.width = maxSize; canvas.height = maxSize;
+        var ctx = canvas.getContext("2d");
+        ctx.drawImage(img, sx, sy, size, size, 0, 0, maxSize, maxSize);
+        callback(null, canvas.toDataURL("image/png", 0.9));
+      };
+      img.onerror = function(){ callback(new Error("Không đọc được ảnh")); };
+      img.src = evt.target.result;
+    };
+    reader.onerror = function(){ callback(new Error("Không đọc được file")); };
+    reader.readAsDataURL(file);
+  }
+
+  var pendingLogoDataUrl = undefined; // undefined = không đổi, null = xóa, string = ảnh mới
+  var settingLogoFile = document.getElementById("settingLogoFile");
+  var settingErr = document.getElementById("settingErr");
+  var settingOk = document.getElementById("settingOk");
+
+  if(settingLogoFile){
+    settingLogoFile.addEventListener("change", function(e){
+      var file = e.target.files[0];
+      settingErr.classList.add("hidden");
+      settingOk.classList.add("hidden");
+      if(!file) return;
+      if(file.size > 3*1024*1024){
+        settingErr.textContent = "Ảnh quá lớn (tối đa 3MB), vui lòng chọn ảnh khác.";
+        settingErr.classList.remove("hidden");
+        e.target.value = "";
+        return;
+      }
+      fileToResizedDataUrl(file, 160, function(err, dataUrl){
+        if(err){
+          settingErr.textContent = "Không đọc được ảnh, vui lòng chọn ảnh khác.";
+          settingErr.classList.remove("hidden");
+          return;
+        }
+        pendingLogoDataUrl = dataUrl;
+        var prev = document.getElementById("settingLogoPreview");
+        var prevDefault = document.getElementById("settingLogoPreviewDefault");
+        prev.src = dataUrl;
+        prev.classList.remove("hidden");
+        prevDefault.classList.add("hidden");
+      });
+    });
+  }
+
+  var btnResetLogo = document.getElementById("btnResetLogo");
+  if(btnResetLogo){
+    btnResetLogo.addEventListener("click", function(){
+      pendingLogoDataUrl = null;
+      settingLogoFile.value = "";
+      var prev = document.getElementById("settingLogoPreview");
+      var prevDefault = document.getElementById("settingLogoPreviewDefault");
+      prev.classList.add("hidden");
+      prevDefault.classList.remove("hidden");
+    });
+  }
+
+  var btnSaveSettings = document.getElementById("btnSaveSettings");
+  if(btnSaveSettings){
+    btnSaveSettings.addEventListener("click", function(){
+      var title = document.getElementById("settingTitle").value.trim();
+      var subtitle = document.getElementById("settingSubtitle").value.trim();
+      var payload = { title: title, subtitle: subtitle };
+      if(pendingLogoDataUrl === null){ payload.logo = firebase.firestore.FieldValue.delete(); }
+      else if(typeof pendingLogoDataUrl === "string"){ payload.logo = pendingLogoDataUrl; }
+      var btn = this;
+      btn.disabled = true;
+      settingErr.classList.add("hidden");
+      settingOk.classList.add("hidden");
+      db.collection(SETTINGS_COLLECTION).doc(SETTINGS_DOC).set(payload, {merge:true})
+        .then(function(){
+          settingOk.classList.remove("hidden");
+          pendingLogoDataUrl = undefined;
+        })
+        .catch(function(err){
+          console.error(err);
+          settingErr.textContent = "Không lưu được cài đặt. Lỗi: " + err.message;
+          settingErr.classList.remove("hidden");
+        })
+        .finally(function(){ btn.disabled = false; });
+    });
+  }
 
   // ================= PHẦN TRA CỨU (đọc/ghi trực tiếp Firestore) =================
   var cccdInput = document.getElementById("cccdInput");
